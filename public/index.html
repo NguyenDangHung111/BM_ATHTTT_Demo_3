@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bcrypt Hash & Verify Demo</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #4f46e5;
+            --primary-hover: #4338ca;
+            --bg-color: #f3f4f6;
+            --card-bg: #ffffff;
+            --text-main: #1f2937;
+            --text-muted: #6b7280;
+            --border-color: #e5e7eb;
+            --success: #10b981;
+            --error: #ef4444;
+            --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            line-height: 1.5;
+            padding: 2rem 1rem;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 3rem;
+        }
+
+        h1 {
+            font-size: 2.25rem;
+            font-weight: 800;
+            color: var(--primary);
+            margin-bottom: 0.5rem;
+            letter-spacing: -0.025em;
+        }
+
+        .subtitle {
+            color: var(--text-muted);
+            font-size: 1.1rem;
+        }
+
+        .card {
+            background: var(--card-bg);
+            border-radius: 1rem;
+            box-shadow: var(--shadow);
+            padding: 2rem;
+            margin-bottom: 2rem;
+            border: 1px solid var(--border-color);
+            transition: transform 0.2s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-2px);
+        }
+
+        h2 {
+            font-size: 1.5rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .description {
+            color: var(--text-muted);
+            margin-bottom: 1.5rem;
+            font-size: 0.95rem;
+        }
+
+        .form-group {
+            margin-bottom: 1.25rem;
+        }
+
+        label {
+            display: block;
+            font-weight: 500;
+            margin-bottom: 0.5rem;
+            color: var(--text-main);
+            font-size: 0.9rem;
+        }
+
+        input[type="text"], input[type="password"] {
+            width: 100%;
+            padding: 0.75rem 1rem;
+            border: 1px solid var(--border-color);
+            border-radius: 0.5rem;
+            font-size: 1rem;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease;
+            font-family: inherit;
+        }
+
+        input[type="text"]:focus, input[type="password"]:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+        }
+
+        button {
+            width: 100%;
+            padding: 0.75rem 1.5rem;
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 0.5rem;
+            font-weight: 600;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: background-color 0.15s ease;
+        }
+
+        button:hover {
+            background-color: var(--primary-hover);
+        }
+
+        .result-box {
+            margin-top: 1.5rem;
+            padding: 1rem;
+            background-color: #f9fafb;
+            border-radius: 0.5rem;
+            border-left: 4px solid var(--primary);
+            font-size: 0.95rem;
+            display: none;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .result-item {
+            margin-bottom: 0.5rem;
+            word-break: break-all;
+        }
+
+        .result-item strong {
+            color: var(--text-main);
+            font-weight: 600;
+            margin-right: 0.5rem;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 0.25rem 0.75rem;
+            border-radius: 9999px;
+            font-size: 0.875rem;
+            font-weight: 600;
+        }
+
+        .status-success {
+            background-color: #d1fae5;
+            color: #065f46;
+        }
+
+        .status-fail {
+            background-color: #fee2e2;
+            color: #991b1b;
+        }
+
+        .note {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            margin-top: 0.5rem;
+            font-style: italic;
+        }
+        
+        .icon {
+            width: 24px;
+            height: 24px;
+            display: inline-block;
+            vertical-align: middle;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Bcrypt Security Demo</h1>
+            <p class="subtitle">Secure Password Storage with Salt & Hashing</p>
+        </header>
+
+        <div class="card">
+            <h2>
+                <svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path></svg>
+                1. Hash Password
+            </h2>
+            <p class="description">Enter a plain text password. The server will generate a random <strong>Salt</strong> and combine it with the password to create a secure <strong>Bcrypt Hash</strong>.</p>
+            
+            <div class="form-group">
+                <label for="input-password">Password</label>
+                <input type="text" id="input-password" placeholder="e.g. mySecretPass123">
+            </div>
+            
+            <button onclick="hashPassword()">Generate Hash</button>
+            
+            <div id="hash-result" class="result-box"></div>
+        </div>
+
+        <div class="card">
+            <h2>
+                <svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                2. Verify Password
+            </h2>
+            <p class="description">Test if a password matches a hash. This simulates the login process.</p>
+            
+            <div class="form-group">
+                <label for="verify-password">Password to Verify</label>
+                <input type="text" id="verify-password" placeholder="Enter password">
+            </div>
+            
+            <div class="form-group">
+                <label for="verify-hash">Bcrypt Hash String</label>
+                <input type="text" id="verify-hash" placeholder="$2a$10$...">
+            </div>
+            
+            <button onclick="verifyPassword()">Verify Match</button>
+            
+            <div id="verify-result" class="result-box"></div>
+        </div>
+    </div>
+
+    <script>
+        window.hashPassword = async function() {
+            const password = document.getElementById('input-password').value;
+            const resultDiv = document.getElementById('hash-result');
+            
+            if (!password) {
+                alert("Please enter a password first.");
+                return;
+            }
+
+            try {
+                const response = await fetch('/hash', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ password })
+                });
+                const data = await response.json();
+                
+                resultDiv.style.display = 'block';
+                if (data.error) {
+                    resultDiv.innerHTML = `<div class="status-badge status-fail">Error</div> <p>${data.error}</p>`;
+                    resultDiv.style.borderLeftColor = 'var(--error)';
+                } else {
+                    resultDiv.style.borderLeftColor = 'var(--success)';
+                    resultDiv.innerHTML = `
+                        <div class="result-item"><strong>Input:</strong> ${data.password}</div>
+                        <div class="result-item"><strong>Hash:</strong> <span style="font-family: monospace; color: var(--primary);">${data.hash}</span></div>
+                        <div class="note">${data.info}</div>
+                    `;
+                    // Auto-fill the verify section
+                    document.getElementById('verify-hash').value = data.hash;
+                    // Optional: clear verify password to force user to re-type or test
+                    // document.getElementById('verify-password').value = ''; 
+                }
+            } catch (e) {
+                console.error(e);
+                alert('Error connecting to server');
+            }
+        }
+
+        window.verifyPassword = async function() {
+            const password = document.getElementById('verify-password').value;
+            const hash = document.getElementById('verify-hash').value;
+            const resultDiv = document.getElementById('verify-result');
+
+            if (!password || !hash) {
+                alert("Please enter both password and hash.");
+                return;
+            }
+
+            try {
+                const response = await fetch('/verify', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ password, hash })
+                });
+                const data = await response.json();
+                
+                resultDiv.style.display = 'block';
+                
+                if (data.result === 'OK') {
+                    resultDiv.style.borderLeftColor = 'var(--success)';
+                    resultDiv.innerHTML = `
+                        <div style="display:flex; align-items:center; gap:10px;">
+                            <span class="status-badge status-success">Success</span>
+                            <span>${data.message}</span>
+                        </div>
+                    `;
+                } else {
+                    resultDiv.style.borderLeftColor = 'var(--error)';
+                    resultDiv.innerHTML = `
+                        <div style="display:flex; align-items:center; gap:10px;">
+                            <span class="status-badge status-fail">Failed</span>
+                            <span>${data.message}</span>
+                        </div>
+                    `;
+                }
+            } catch (e) {
+                console.error(e);
+                alert('Error connecting to server');
+            }
+        }
+    </script>
+</body>
+</html>

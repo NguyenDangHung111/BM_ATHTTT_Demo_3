@@ -1,0 +1,67 @@
+@startuml BcryptFlow
+title Bcrypt Password Hashing & Verification Flow
+
+actor User
+participant "Frontend (Browser)" as Client
+participant "Backend (Node.js)" as Server
+participant "Bcrypt Library" as Bcrypt
+
+== 1. Hash Password Flow ==
+User -> Client: Enter Password
+User -> Client: Click "Generate Hash"
+activate Client
+
+Client -> Server: POST /hash { password }
+activate Server
+
+Server -> Bcrypt: hash(password, saltRounds=10)
+activate Bcrypt
+note right of Bcrypt
+  1. Generate random Salt
+  2. Hash Password + Salt
+  3. Return formatted string:
+     $2a$10$salt...hash...
+end note
+Bcrypt --> Server: hashedPassword
+deactivate Bcrypt
+
+Server --> Client: JSON { password, hash, info }
+deactivate Server
+
+Client -> User: Display Hash & Info
+deactivate Client
+
+== 2. Verify Password Flow ==
+User -> Client: Enter Password & Hash
+User -> Client: Click "Verify Match"
+activate Client
+
+Client -> Server: POST /verify { password, hash }
+activate Server
+
+Server -> Bcrypt: compare(password, hash)
+activate Bcrypt
+note right of Bcrypt
+  1. Extract Salt from hash string
+  2. Hash input Password with extracted Salt
+  3. Compare result with stored hash
+end note
+
+alt Match
+    Bcrypt --> Server: true
+else No Match
+    Bcrypt --> Server: false
+end
+deactivate Bcrypt
+
+alt Match
+    Server --> Client: JSON { result: "OK", message: "..." }
+else No Match
+    Server --> Client: JSON { result: "Fail", message: "..." }
+end
+deactivate Server
+
+Client -> User: Display Success/Error Message
+deactivate Client
+
+@enduml
